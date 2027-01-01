@@ -1,4 +1,8 @@
-# Motion notebooks
+# Exploration with Waymo Open Motion Dataset
+
+- Dataset : https://waymo.com/open/data/motion/
+- Tutorial: [Waymo Open Motion Dataset Tutorial](https://github.com/waymo-research/waymo-open-dataset/tree/master/tutorial)
+- Protobuf: [Waymo Open Motion Dataset Protobuf](https://github.com/waymo-research/waymo-open-dataset/tree/master/src/waymo_open_dataset/protos)
 
 Section links use [nbviewer](https://nbviewer.org/) because GitHub's notebook renderer does not jump to markdown headings inside `.ipynb` files.
 
