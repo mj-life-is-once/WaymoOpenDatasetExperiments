@@ -14,3 +14,6 @@ This repository is made for the purpose of playing around with the Waymo Open Da
 ```bash
 gcloud auth application-default login
 ```
+
+# Project Plan
+- [Project Plan](PROJECT_PLAN.md)
