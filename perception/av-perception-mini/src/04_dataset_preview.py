@@ -1,0 +1,1 @@
+# tiny lazy loader reading gold/ + blobs/

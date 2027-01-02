@@ -1,0 +1,63 @@
+```mermaid
+flowchart LR
+    %% Stage 1: Vehicle / Edge
+    subgraph EDGE["1. Vehicle (Edge)"]
+        direction TB
+        S["Sensors\n(LiDAR, Cameras,\nRadar, CAN Bus)"]
+        RB["On-Vehicle Logger\n(Splits into ~20s /\n~1GB chunks + SHA-256)"]
+        S --> RB
+    end
+
+    %% Stage 2: Depot & Upload Control Plane
+    subgraph UPLOAD["2. Depot / Upload"]
+        direction TB
+        API["Upload API Portal\n(Issues Signed URLs &\nregisters manifest)"]
+        LTE["Priority Offload\n(LTE/5G: Edge cases,\nhard braking, disengagements)"]
+        WIFI["Bulk Depot Offload\n(Wi-Fi / Dock:\nAll remaining chunks)"]
+        RB --> LTE
+        RB --> WIFI
+        LTE --> API
+        WIFI --> API
+    end
+
+    %% Stage 3: Raw Storage & Event Trigger
+    subgraph RAW["3. Raw Ingestion (Bronze)"]
+        direction TB
+        GCS_RAW["Cloud Storage (GCS/S3)\nRaw Binary Chunks\n(MCAP / ROS / TFRecord)"]
+        PUBSUB["Event Trigger\n(Pub/Sub / S3 Events)"]
+        WORKER["Ingestion Workers\n(01_ingest.py)\nVerify SHA-256, unpack,\nsync sensor clocks"]
+        GCS_RAW --> PUBSUB --> WORKER
+    end
+
+    LTE -.->|"Direct multipart upload"| GCS_RAW
+    WIFI -.->|"Direct multipart upload"| GCS_RAW
+
+    %% Stage 4: Separated Storage & Transformation
+    subgraph LAKE["4. Lakehouse (Bronze → Silver → Gold)"]
+        direction TB
+        BLOBS["Blob Storage (blobs/)\nHeavy Payloads:\nCamera JPEGs, Point Clouds"]
+        BRONZE["Bronze Parquet\nRaw parsed metadata,\nposes, boxes, blob_uri"]
+        SILVER["Silver Parquet / Iceberg\n(02_build_silver.py)\nNormalized tables: frames,\nsensors, objects_3d, objects_2d"]
+        GOLD["Gold Snapshots & Lineage\n(03_curate_gold.py)\nVersioned frame_tags &\nlineage_runs (DuckDB / Spark)"]
+        BRONZE --> SILVER --> GOLD
+    end
+
+    WORKER --> BLOBS
+    WORKER --> BRONZE
+
+    %% Stage 5: Compaction & Consumers
+    subgraph DOWNSTREAM["5. Compaction & Consumers"]
+        direction TB
+        TAR["Cold Storage / Training Shards\n(Compacted ~25GB .tar /\nWebDataset archives)"]
+        MINING["Scenario Mining & Analytics\n(SQL / Trino / DuckDB)"]
+        SIM["Simulation & Replay\n(Reconstruct 3D edge cases)"]
+        ML["ML Training Pipeline\n(04_dataset_preview.py)\nLazy-loads matching JPEGs"]
+    end
+
+    BLOBS -.->|"Compaction job"| TAR
+    GOLD --> MINING
+    GOLD --> SIM
+    GOLD --> ML
+    BLOBS -.->|"Fetch by blob_uri"| ML
+
+```
