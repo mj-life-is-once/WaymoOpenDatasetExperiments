@@ -3,3 +3,7 @@ __pycache__/
 # Downloaded Waymo Open Motion Dataset shards
 motion/waymo_open_dataset/data/
 *.tfrecord*
+
+# Downloaded Waymo Open Perception Dataset shards
+perception/av-perception-mini/data/raw/
+*.tfrecord*
